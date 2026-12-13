@@ -57,6 +57,27 @@ Depois de instalar, alterne livremente pela GUI (**Tema global**) ou rodando o s
 `ThemeDir=/usr/local/share/plymouth/themes`, sobrevivendo a updates. Assets de usuário ficam em
 `~/.local/share` e `~/.icons` (cursores).
 
+## PWAs do Chromium/Flatpak no Wayland (KDE Plasma 6.8+)
+
+No Plasma 6.8+ com Wayland, PWAs instalados pelo Chromium/Chrome Flatpak podem
+aparecer agrupados no ícone do navegador. O Chromium anuncia o app_id
+`chrome-<id>-<perfil>` sem o prefixo do Flatpak; o KWin 6.8+ substitui esse
+app_id pelo id do sandbox (`org.chromium.Chromium`), e o task manager perde a
+associação com o `.desktop` do PWA.
+
+O Chromium já tem a variável oficial `CHROME_WEB_APP_DESKTOP_ID_PREFIX`. O script
+`scripts/pwa-flatpak-fix.sh` detecta o prefixo dos `.desktop` de PWA já
+instalados e aplica o override de usuário no Flatpak:
+
+```bash
+./scripts/pwa-flatpak-fix.sh --check   # diagnóstico
+./scripts/pwa-flatpak-fix.sh           # aplica
+./scripts/pwa-flatpak-fix.sh --revert  # remove
+```
+
+Depois, **feche todas as janelas do navegador e abra de novo** (as abas voltam).
+Só afeta Flatpaks; Chromium/Chrome nativo (RPM) não precisa.
+
 ## Nota sobre o Light e o Kvantum
 O KDE não permite trocar o **tema do Kvantum** pelo Tema global (o `plasma-apply-lookandfeel`
 só grava um whitelist de configs). Por isso o **Light usa Breeze nativo** no application style,
@@ -79,6 +100,7 @@ plymouth/bit-cubo/         # splash de boot
 sddm/BitCubo/              # login (fallback p/ distros com SDDM)
 assets/                    # logos fonte (PNG)
 scripts/papirus-folders    # recolor de pastas (MIT)
+scripts/pwa-flatpak-fix.sh # fix de agrupamento de PWAs do Chromium Flatpak no Wayland
 scripts/recolor.py         # DEV-ONLY: regenera assets a partir das bases (não usado no install)
 ```
 
