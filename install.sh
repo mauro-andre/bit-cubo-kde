@@ -10,6 +10,7 @@
 #  Uso:  ./install.sh            (aplica dark)
 #        ./install.sh --light    (aplica light)
 #        ./install.sh --no-sudo  (só usuário; pula login/Plymouth/pacotes)
+#        ./install.sh --no-pwa-fix (pula regras de PWAs de navegadores Flatpak)
 #
 #  Depois de instalar, os dois temas aparecem em Configurações → Tema global,
 #  e você alterna por lá (ou rodando o script com --dark/--light).
@@ -18,12 +19,13 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 REPO="$PWD"
 
-MODE="dark"; USE_SUDO=1
+MODE="dark"; USE_SUDO=1; PWA_FIX=1
 for a in "$@"; do
   case "$a" in
     --light) MODE="light" ;;
     --dark)  MODE="dark" ;;
     --no-sudo) USE_SUDO=0 ;;
+    --no-pwa-fix) PWA_FIX=0 ;;
     -h|--help) grep '^#' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Opção desconhecida: $a"; exit 1 ;;
   esac
@@ -51,7 +53,7 @@ else
   LNF_ID="com.bitcubo.light.desktop"; KV_THEME="BitCuboLight"; PLASMA_THEME="BitCuboLight"; ACCENT="35,189,188"
 fi
 
-# --- 1. assets de usuário (instala AMOS os dois temas) ----------------------
+# --- 1. assets de usuário (instala AMBOS os dois temas) ---------------------
 log "Instalando assets Bit Cubo (dark + light)…"
 cp -f color-schemes/*.colors "$CS/"
 cp -f konsole/*.colorscheme konsole/*.profile "$KON/"
@@ -185,6 +187,20 @@ EOF
   fi
 else
   warn "Sem sudo/rpm-ostree: Plymouth não configurado."
+fi
+
+# --- 5c. PWAs de navegadores Flatpak (agrupamento + ícones) ------------------
+if [ "$PWA_FIX" = 1 ]; then
+  if command -v flatpak >/dev/null 2>&1; then
+    log "Aplicando regras de PWAs de navegadores Flatpak…"
+    if ! bash scripts/pwa-flatpak-fix.sh; then
+      warn "Falha nas regras de PWAs; rode scripts/pwa-flatpak-fix.sh manualmente."
+    fi
+  else
+    log "Flatpak não encontrado; pulando regras de PWAs."
+  fi
+else
+  log "Regras de PWAs Flatpak puladas (--no-pwa-fix)."
 fi
 
 # --- 6. refresh --------------------------------------------------------------

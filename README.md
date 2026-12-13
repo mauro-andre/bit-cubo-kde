@@ -42,6 +42,7 @@ O script pede `sudo` uma vez para a parte de sistema (login + Plymouth + pacotes
 Opções:
 - `--dark` / `--light` — qual tema global aplicar (os dois são sempre instalados).
 - `--no-sudo` — só a parte de usuário (pula login/Plymouth/instalação de pacotes).
+- `--no-pwa-fix` — pula as regras automáticas de PWAs de navegadores Flatpak.
 
 Depois de instalar, alterne livremente pela GUI (**Tema global**) ou rodando o script.
 **Reboot** recomendado na primeira vez (carrega Kvantum, splash e login em tudo).
@@ -65,9 +66,11 @@ aparecer agrupados no ícone do navegador. O Chromium anuncia o app_id
 app_id pelo id do sandbox (`org.chromium.Chromium`), e o task manager perde a
 associação com o `.desktop` do PWA.
 
-O Chromium já tem a variável oficial `CHROME_WEB_APP_DESKTOP_ID_PREFIX`. O script
-`scripts/pwa-flatpak-fix.sh` detecta o prefixo dos `.desktop` de PWA já
-instalados e aplica o override de usuário no Flatpak.
+O Chromium já tem a variável oficial `CHROME_WEB_APP_DESKTOP_ID_PREFIX`. O
+`install.sh` executa automaticamente o `scripts/pwa-flatpak-fix.sh` quando o
+Flatpak está presente (use `--no-pwa-fix` para pular). O script detecta o
+prefixo dos `.desktop` de PWA já instalados e aplica o override de usuário no
+Flatpak.
 
 Ele também garante a regra geral dos **ícones dos PWAs**: o Flatpak do Chromium
 já usa `~/.var/app/<app>/data/applications` → `~/.local/share/applications`;
@@ -77,10 +80,13 @@ resolve no tema hicolor, inclusive com o PWA fechado — sem editar nenhum
 `.desktop` e sem tratar PWA A ou B. Se o app já tem um diretório `icons`
 próprio, ele é mantido intacto.
 
+O instalador já aplica a regra; para rodar isoladamente (reaplicar, diagnosticar
+ou reverter o agrupamento):
+
 ```bash
 ./scripts/pwa-flatpak-fix.sh --check   # diagnóstico
 ./scripts/pwa-flatpak-fix.sh           # aplica
-./scripts/pwa-flatpak-fix.sh --revert  # remove
+./scripts/pwa-flatpak-fix.sh --revert  # remove o override de agrupamento
 ```
 
 Depois, **feche todas as janelas do navegador e abra de novo** (as abas voltam).
@@ -108,7 +114,7 @@ plymouth/bit-cubo/         # splash de boot
 sddm/BitCubo/              # login (fallback p/ distros com SDDM)
 assets/                    # logos fonte (PNG)
 scripts/papirus-folders    # recolor de pastas (MIT)
-scripts/pwa-flatpak-fix.sh # regras de PWAs Flatpak (agrupamento + ícones)
+scripts/pwa-flatpak-fix.sh # regras de PWAs Flatpak (chamado pelo install)
 scripts/recolor.py         # DEV-ONLY: regenera assets a partir das bases (não usado no install)
 ```
 
