@@ -67,7 +67,15 @@ associação com o `.desktop` do PWA.
 
 O Chromium já tem a variável oficial `CHROME_WEB_APP_DESKTOP_ID_PREFIX`. O script
 `scripts/pwa-flatpak-fix.sh` detecta o prefixo dos `.desktop` de PWA já
-instalados e aplica o override de usuário no Flatpak:
+instalados e aplica o override de usuário no Flatpak.
+
+Ele também garante a regra geral dos **ícones dos PWAs**: o Flatpak do Chromium
+já usa `~/.var/app/<app>/data/applications` → `~/.local/share/applications`;
+o script cria o equivalente `data/icons` → `~/.local/share/icons` (uma vez por
+Flatpak). Assim qualquer `Icon=` com caminho absoluto dentro do data do Flatpak
+resolve no tema hicolor, inclusive com o PWA fechado — sem editar nenhum
+`.desktop` e sem tratar PWA A ou B. Se o app já tem um diretório `icons`
+próprio, ele é mantido intacto.
 
 ```bash
 ./scripts/pwa-flatpak-fix.sh --check   # diagnóstico
@@ -100,7 +108,7 @@ plymouth/bit-cubo/         # splash de boot
 sddm/BitCubo/              # login (fallback p/ distros com SDDM)
 assets/                    # logos fonte (PNG)
 scripts/papirus-folders    # recolor de pastas (MIT)
-scripts/pwa-flatpak-fix.sh # fix de agrupamento de PWAs do Chromium Flatpak no Wayland
+scripts/pwa-flatpak-fix.sh # regras de PWAs Flatpak (agrupamento + ícones)
 scripts/recolor.py         # DEV-ONLY: regenera assets a partir das bases (não usado no install)
 ```
 
