@@ -35,6 +35,15 @@ done
 
 log(){ printf '\033[1;36m[bit-cubo]\033[0m %s\n' "$*"; }
 warn(){ printf '\033[1;33m[bit-cubo]\033[0m %s\n' "$*"; }
+apply_wallpaper(){
+  local img="$1" i
+  for i in 1 2 3; do
+    if plasma-apply-wallpaperimage "$img" >/dev/null 2>&1; then return 0; fi
+    sleep 1
+  done
+  warn "Não foi possível aplicar o wallpaper $img."
+  return 1
+}
 SUDO=""
 if [ "$USE_SUDO" = 1 ] && [ "$(id -u)" -ne 0 ]; then
   if command -v sudo >/dev/null; then SUDO="sudo"; else warn "sudo indisponível; pulando parte de sistema."; USE_SUDO=0; fi
@@ -60,10 +69,10 @@ log "Instalando assets Bit Cubo (dark + light)…"
 cp -f color-schemes/*.colors "$CS/"
 cp -f konsole/*.colorscheme konsole/*.profile "$KON/"
 cp -f wallpapers/*.png "$WP/"
-rm -rf "$PLASMA/BitCubo" "$PLASMA/BitCuboLight" "$AUR/BitCubo" "$CUR/BitCubo" \
+rm -rf "$PLASMA/BitCubo" "$PLASMA/BitCuboLight" "$AUR/BitCubo" "$AUR/BitCuboLight" "$CUR/BitCubo" \
        "$LNF/com.bitcubo.desktop" "$LNF/com.bitcubo.light.desktop" "$KV/BitCubo" "$KV/BitCuboLight"
 cp -r plasma/BitCubo plasma/BitCuboLight "$PLASMA/"
-cp -r aurorae/BitCubo "$AUR/"
+cp -r aurorae/BitCubo aurorae/BitCuboLight "$AUR/"
 cp -r cursors/BitCubo "$CUR/"
 cp -r look-and-feel/com.bitcubo.desktop look-and-feel/com.bitcubo.light.desktop "$LNF/"
 cp -r kvantum/BitCubo kvantum/BitCuboLight "$KV/"
@@ -84,6 +93,8 @@ ensure_papirus(){
   warn "$t não encontrado; ícones ficarão no tema atual."
   return 1
 }
+# A base Papirus é necessária: Papirus-Dark/Light têm symlinks para ../Papirus.
+ensure_papirus Papirus || true
 for t in Papirus-Dark Papirus-Light; do
   if ensure_papirus "$t" && [ -x scripts/papirus-folders ]; then
     bash scripts/papirus-folders -C teal -t "$t" -u 2>/dev/null \
@@ -109,7 +120,7 @@ plasma-apply-lookandfeel -a "$LNF_ID" 2>/dev/null || true
 plasma-apply-desktoptheme "$PLASMA_THEME" 2>/dev/null || true
 plasma-apply-colorscheme "$SCHEME" 2>/dev/null || true
 plasma-apply-cursortheme BitCubo 2>/dev/null || true
-plasma-apply-wallpaperimage "$WPPATH" 2>/dev/null || true
+apply_wallpaper "$WPPATH" || true
 
 kwriteconfig6 --file kdeglobals --group General --key ColorScheme "$SCHEME"
 kwriteconfig6 --file kdeglobals --group General --key AccentColor "$ACCENT"
@@ -128,17 +139,22 @@ else
   kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle breeze
 fi
 
-# window decoration: dark=aurorae BitCubo; light=Breeze nativo (segue cores)
+# window decoration: Aurorae BitCubo no dark; Aurorae BitCuboLight no light
 if [ "$MODE" = dark ]; then
   kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
   kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme __aurorae__svg__BitCubo
 else
-  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
-  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme __aurorae__svg__BitCuboLight
 fi
 
-# Konsole (perfil dark da marca; não muda com o tema global) + lock screen
-kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile BitCubo.profile
+# Konsole (perfil dark/light da marca) + lock screen
+if [ "$MODE" = dark ]; then
+  KONSOLE_PROFILE="BitCubo.profile"
+else
+  KONSOLE_PROFILE="BitCuboLight.profile"
+fi
+kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile "$KONSOLE_PROFILE"
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "$WPPATH"
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key PreviewImage "$WPPATH"
 

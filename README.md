@@ -15,19 +15,19 @@ Dois temas globais aparecem em **Configurações → Cores e temas → Tema glob
 | Color scheme | BitCuboDark | BitCuboLight |
 | Application style | Kvantum BitCubo | Breeze nativo (segue as cores) |
 | Plasma style | BitCubo | BitCuboLight |
-| Window decorations | Aurorae BitCubo (moldura/título glass) | Breeze nativo (sem blur de título) |
+| Window decorations | Aurorae BitCubo (moldura/título glass) | Aurorae BitCuboLight (moldura/título glass) |
 | Ícones | Papirus-Dark + pastas teal | Papirus-Light + pastas teal |
 | Cursores | BitCubo (base Breeze + indicadores teal) | idem |
 | Splash screen (KSplash) | logo branco / navy | logo colorido / claro |
 | Wallpaper | 4K Wave + logo central (levemente transparente) | idem, versão clara |
-| Konsole | perfil Bit Cubo | idem |
+| Konsole | perfil Bit Cubo | perfil Bit Cubo Light |
 | Login (plasmalogin/SDDM) | wallpaper da marca | (não muda com o tema global) |
 | Plymouth (splash de boot) | navy + spinner teal + logo | (não muda com o tema global) |
-| Blur (painel, popups, janelas dark, Konsole) | ativado | ativado (Breeze sem blur de título) |
+| Blur (painel, popups, janelas, Konsole) | ativado | ativado |
 | Sons | padrão KDE | padrão KDE |
 
-> Login, Plymouth, Konsole e sons **não** fazem parte do tema global e permanecem como estão
-> ao alternar dark/light.
+> Login, Plymouth e sons **não** fazem parte do tema global e permanecem como estão
+> ao alternar dark/light. O Konsole alterna entre os perfis Bit Cubo e Bit Cubo Light.
 
 ## Instalação
 
@@ -96,18 +96,17 @@ Só afeta Flatpaks; Chromium/Chrome nativo (RPM) não precisa.
 
 ## Blur / vidro (painel, popups, janelas e Konsole)
 
-O preset final é o **Lucid**: painel navy com alpha **0.22**, menu/popups
-**0.35**, tooltip **0.40**, diálogos **0.40** e título das janelas **0.45**.
-Os menus do Kvantum ficam com 12% de transparência e o Konsole com 15% + blur.
-No Light, o Breeze já entrega o vidro claro e é ajustado para `MenuOpacity=88`
-para casar com os 12% do Kvantum. O conteúdo das janelas continua opaco, por
-legibilidade e performance.
+O preset final é o **Lucid**: painel **0.22**, menu/popups **0.35**, tooltip
+**0.40**, diálogos **0.40** e título das janelas **0.45** — no dark e no
+light. No Light, o plasma style BitCuboLight (base Breeze) usa os mesmos
+alphas e o Breeze application style é ajustado para `MenuOpacity=88`. Os menus
+do Kvantum ficam com 12% de transparência e o Konsole com 15% + blur. O
+conteúdo das janelas continua opaco, por legibilidade e performance.
 
-No dark, a decoração **Aurorae** fornece uma região de blur (`mask` no
-`decoration.svg`): a moldura e a barra de título ficam com alpha 0.45 e o fundo
-desfocado. Isso vale para janelas que usam a decoração do sistema; apps com
-decoração própria (CSD) não usam essa moldura. No Light, o Breeze não expõe
-região de blur, então o título das janelas continua opaco.
+No dark e no light, a decoração **Aurorae** fornece uma região de blur (`mask`
+no `decoration.svg`): a moldura e a barra de título ficam com alpha 0.45 e o
+fundo desfocado. Isso vale para janelas que usam a decoração do sistema; apps
+com decoração própria (CSD) não usam essa moldura.
 
 O `install.sh` ativa o efeito **Blur** do KWin com `BlurStrength=4` e
 `NoiseStrength=0`, recarrega o efeito via DBus e deixa os painéis existentes

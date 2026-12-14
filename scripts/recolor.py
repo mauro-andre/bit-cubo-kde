@@ -232,6 +232,43 @@ def build_aurorae_blur(dst):
     open(svg,"w",encoding="utf-8").write(text)
     print("aurorae blur OK")
 
+LIGHT_AURORAE = {
+    "#060c11": "#eef3f7", "#0d1620": "#e4ebf1", "#14212e": "#c9d6e0",
+    "#1a2b3d": "#b8c7d4", "#24384c": "#a9bccb", "#8fa6b8": "#5b7285",
+    "#a9bccb": "#5b7285", "#b8c7d4": "#4a6076", "#c5d3df": "#1b3a57",
+    "#d7e3ec": "#1b3a57", "#5ce0d0": "#23bdbc", "#1ecdbc": "#23bdbc",
+    "#23bdbc": "#23bdbc", "#21db97": "#178055", "#e0a82e": "#8a6d1f",
+    "#d64545": "#b91c1c", "#0c0e14": "#5b7285",
+}
+
+def build_aurorae_light():
+    src = f"{REPO}/aurorae/BitCubo"
+    dst = f"{REPO}/aurorae/BitCuboLight"
+    if os.path.exists(dst): shutil.rmtree(dst)
+    shutil.copytree(src,dst)
+    dec = f"{dst}/decoration.svg"
+    t = open(dec,encoding="utf-8").read()
+    t = re.sub(r"#[0-9a-fA-F]{6}\b", lambda m: LIGHT_AURORAE.get(m.group(0).lower(),m.group(0)), t)
+    open(dec,"w",encoding="utf-8").write(t)
+    rc = f"{dst}/BitCuborc"
+    if os.path.exists(rc): os.rename(rc,f"{dst}/BitCuboLightrc")
+    rc = f"{dst}/BitCuboLightrc"
+    t = open(rc).read()
+    t = t.replace("ActiveFocusedTabColor=89,110,128","ActiveFocusedTabColor=201,214,224")
+    t = t.replace("ActiveTextColor=215,227,236","ActiveTextColor=27,58,87")
+    t = t.replace("ActiveUnfocusedTabColor=143,166,184","ActiveUnfocusedTabColor=91,114,133")
+    t = t.replace("InactiveFocusedTabColor=143,166,184","InactiveFocusedTabColor=216,226,234")
+    t = t.replace("InactiveTextColor=143,166,184","InactiveTextColor=91,114,133")
+    t = t.replace("InactiveUnfocusedTabColor=143,166,184","InactiveUnfocusedTabColor=91,114,133")
+    t = t.replace("UseTextShadow=true","UseTextShadow=false")
+    open(rc,"w").write(t)
+    md = f"{dst}/metadata.desktop"
+    t = open(md).read()
+    t = re.sub(r"^Name=.*","Name=Bit Cubo Light",t,count=1,flags=re.M)
+    t = re.sub(r"X-KDE-PluginInfo-Name=.*","X-KDE-PluginInfo-Name=BitCuboLight",t,count=1)
+    open(md,"w").write(t)
+    print("aurorae light OK")
+
 def build_aurorae():
     src = f"{HOME}/.local/share/aurorae/themes/Dracula"
     dst = f"{REPO}/aurorae/BitCubo"
@@ -330,6 +367,32 @@ def build_kvantum_light():
     open(kv,"w").write(t)
     print("kvantum light OK")
 
+def build_light_glass(dst):
+    """Ajusta os fundos Breeze do light para o preset Lucid."""
+    targets={
+        "widgets/panel-background.svgz": (("0.85","0.22"),),
+        "translucent/widgets/panel-background.svgz": (("0.85","0.22"),),
+        "opaque/widgets/panel-background.svgz": (("1","0.22"),),
+        "widgets/background.svgz": (("1","0.35"),),
+        "translucent/widgets/background.svgz": (("0.8","0.35"),("1","0.35")),
+        "solid/widgets/background.svgz": (("0.85","0.35"),),
+        "widgets/tooltip.svgz": (("0.85","0.40"),),
+        "translucent/widgets/tooltip.svgz": (("0.85","0.40"),),
+        "opaque/widgets/tooltip.svgz": (("1","0.40"),),
+        "dialogs/background.svgz": (("0.85","0.40"),),
+        "translucent/dialogs/background.svgz": (("0.85","0.40"),),
+        "opaque/dialogs/background.svgz": (("1","0.40"),),
+    }
+    for rel,repls in targets.items():
+        p=f"{dst}/{rel}"
+        if not os.path.exists(p): continue
+        t=gzip.decompress(open(p,"rb").read()).decode("utf-8")
+        for old,new in repls:
+            t=t.replace(f"opacity:{old};fill:currentColor",f"opacity:{new};fill:currentColor")
+        ET.fromstring(t)
+        open(p,"wb").write(gzip.compress(t.encode("utf-8"),mtime=0))
+    print("light glass OK")
+
 def build_plasma_light():
     src = "/usr/share/plasma/desktoptheme/default"
     dst = f"{REPO}/plasma/BitCuboLight"
@@ -391,8 +454,9 @@ IntensityEffect=0
     json.dump(m,open(mp,"w"),indent=4,ensure_ascii=False)
     # plasmarc: adaptive transparency (como breeze-light)
     open(f"{dst}/plasmarc","w").write("[AdaptiveTransparency]\nenabled=true\n")
+    build_light_glass(dst)
     print("plasma light OK")
 
 if __name__=="__main__":
     build_kvantum(); build_plasma(); build_aurorae(); build_cursors()
-    build_kvantum_light(); build_plasma_light()
+    build_kvantum_light(); build_plasma_light(); build_aurorae_light()
