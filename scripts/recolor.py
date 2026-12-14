@@ -182,18 +182,18 @@ IntensityEffect=0
     print("plasma OK")
 
 def build_blur_variants(dst):
-    """Cria variantes glass/opacas do plasma style para o Blur Kit.
+    """Cria as variantes glass do plasma style para o Blur Kit.
 
-    O painel usa widgets/panel-background (translúcido) e
-    solid/widgets/panel-background (opaco). Popups e diálogos usam as
-    variantes translucent/ e opaque/. Tudo com o navy Bit Cubo explícito
-    (#0d1620), em vez do cinza-roxo do Dracula ou de currentColor.
+    O painel usa widgets/panel-background; popups usam widgets/background,
+    tooltips widgets/tooltip e diálogos dialogs/background. Todas as
+    variantes (base, translucent, solid, opaque) usam os mesmos alphas
+    finais do preset Lucid, com navy Bit Cubo explícito (#0d1620).
     """
     variants = {
-        "widgets/background.svgz": ("0.9", 0.86, 0.80),
-        "widgets/panel-background.svgz": ("0.75", 0.55, 0.51),
-        "dialogs/background.svgz": ("0.75", 0.80, 0.76),
-        "widgets/tooltip.svgz": ("0.9", 0.88, 0.84),
+        "widgets/background.svgz": ("0.9", 0.35, 0.35),
+        "widgets/panel-background.svgz": ("0.75", 0.22, 0.22),
+        "dialogs/background.svgz": ("0.75", 0.40, 0.40),
+        "widgets/tooltip.svgz": ("0.9", 0.40, 0.40),
     }
     def read_svgz(path):
         return gzip.decompress(open(path,"rb").read()).decode("utf-8")
@@ -215,10 +215,8 @@ def build_blur_variants(dst):
                              f"opacity:{trans_alpha};fill:#0d1620")
         write_svgz(f"{dst}/translucent/{rel}", trans)
 
-        solid = text.replace(f"opacity:{base_alpha};fill:#0d1620",
-                             "opacity:1;fill:#0d1620")
-        write_svgz(f"{dst}/solid/{rel}", solid)
-        write_svgz(f"{dst}/opaque/{rel}", solid)
+        write_svgz(f"{dst}/solid/{rel}", text)
+        write_svgz(f"{dst}/opaque/{rel}", text)
 
     open(f"{dst}/plasmarc","w").write("[AdaptiveTransparency]\nenabled=true\n")
 
@@ -227,7 +225,7 @@ def build_aurorae_blur(dst):
     svg = f"{dst}/decoration.svg"
     if not os.path.exists(svg): return
     text = open(svg,encoding="utf-8").read()
-    text = text.replace("opacity:1;fill:#060c11","opacity:0.78;fill:#060c11")
+    text = text.replace("opacity:1;fill:#060c11","opacity:0.45;fill:#060c11")
     if 'id="mask-center"' not in text:
         text = text.replace("</svg>", AURORAE_MASK + "</svg>")
     ET.fromstring(text)

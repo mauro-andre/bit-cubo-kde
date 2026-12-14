@@ -19,7 +19,7 @@ Dois temas globais aparecem em **Configurações → Cores e temas → Tema glob
 | Ícones | Papirus-Dark + pastas teal | Papirus-Light + pastas teal |
 | Cursores | BitCubo (base Breeze + indicadores teal) | idem |
 | Splash screen (KSplash) | logo branco / navy | logo colorido / claro |
-| Wallpaper | 4K Aurora (+ Minimal) | 4K Frost (+ Minimal) |
+| Wallpaper | 4K Wave + logo central (levemente transparente) | idem, versão clara |
 | Konsole | perfil Bit Cubo | idem |
 | Login (plasmalogin/SDDM) | wallpaper da marca | (não muda com o tema global) |
 | Plymouth (splash de boot) | navy + spinner teal + logo | (não muda com o tema global) |
@@ -96,32 +96,37 @@ Só afeta Flatpaks; Chromium/Chrome nativo (RPM) não precisa.
 
 ## Blur / vidro (painel, popups, janelas e Konsole)
 
-O tema instala um vidro **discreto**, não tudo translúcido: no dark o painel
-usa navy com alpha ~0.55, popups/diálogos/tooltips entre 0.76 e 0.88, os menus
-do Kvantum ficam com 12% de transparência e o Konsole com 15% + blur. No Light,
-o Breeze já entrega o vidro claro e é ajustado para `MenuOpacity=88` para casar
-com os 12% do Kvantum. O conteúdo das janelas continua opaco, por legibilidade
-e performance.
+O preset final é o **Lucid**: painel navy com alpha **0.22**, menu/popups
+**0.35**, tooltip **0.40**, diálogos **0.40** e título das janelas **0.45**.
+Os menus do Kvantum ficam com 12% de transparência e o Konsole com 15% + blur.
+No Light, o Breeze já entrega o vidro claro e é ajustado para `MenuOpacity=88`
+para casar com os 12% do Kvantum. O conteúdo das janelas continua opaco, por
+legibilidade e performance.
 
-No dark, a decoração **Aurorae** também fornece uma região de blur (`mask` no
-`decoration.svg`): a moldura e a barra de título ficam com alpha 0.78 e o fundo
+No dark, a decoração **Aurorae** fornece uma região de blur (`mask` no
+`decoration.svg`): a moldura e a barra de título ficam com alpha 0.45 e o fundo
 desfocado. Isso vale para janelas que usam a decoração do sistema; apps com
 decoração própria (CSD) não usam essa moldura. No Light, o Breeze não expõe
 região de blur, então o título das janelas continua opaco.
 
-O `install.sh` ativa o efeito **Blur** do KWin e deixa os painéis existentes em
-**Translúcido**. Use `--no-blur` para não forçar esses dois ajustes (os assets
+O `install.sh` ativa o efeito **Blur** do KWin com `BlurStrength=4` e
+`NoiseStrength=0`, recarrega o efeito via DBus e deixa os painéis existentes
+em **Translúcido**. Use `--no-blur` para não forçar esses ajustes (os assets
 glass do tema continuam instalados). Ajuste fino em **Configurações → Efeitos
 de Área de Trabalho → Blur**. Depois de mudar a opacidade do painel, pode ser
 necessário reiniciar o `plasmashell` ou sair/entrar.
 
 ## Wallpapers
 
-O padrão é **Bit Cubo Aurora** no dark e **Bit Cubo Frost** no light: aurora
-suave, bokeh e grão leve, sem linhas sólidas, para dar cor e variação ao blur
-do painel/título. Os wallpapers anteriores (`bit-cubo-dark.png` e
-`bit-cubo-light.png`) continuam instalados como **Minimal** e podem ser
-escolhidos em **Configurações → Papel de parede**.
+O padrão é o **Bit Cubo Wave com o cubo central levemente transparente**
+(`bit-cubo-dark-wave-center.png` / `bit-cubo-light-wave-center.png`): faixas
+grandes com bordas nítidas, gradientes internos e o logo em ~61% de opacidade.
+Também ficam instalados, para escolher em **Configurações → Papel de parede**:
+
+- `bit-cubo-dark-wave-corner.png` / `bit-cubo-light-wave-corner.png` — logo no canto;
+- `bit-cubo-dark-wave.png` / `bit-cubo-light-wave.png` — Wave sem logo;
+- `bit-cubo-dark-aurora.png` / `bit-cubo-light-frost.png` — Aurora/Frost;
+- `bit-cubo-dark.png` / `bit-cubo-light.png` — Minimal.
 
 ## Nota sobre o Light e o Kvantum
 O KDE não permite trocar o **tema do Kvantum** pelo Tema global (o `plasma-apply-lookandfeel`
@@ -139,7 +144,7 @@ plasma/BitCubo{,Light}/    # plasma style (inclui variantes glass/opacas no dark
 aurorae/BitCubo/           # window decoration dark (mask de blur na moldura)
 cursors/BitCubo/           # cursores (base Breeze + toques teal)
 look-and-feel/             # temas globais + splash (com.bitcubo.desktop / .light.desktop)
-wallpapers/                # 4K Aurora/Frost + Minimal
+wallpapers/                # 4K Wave (logo central/canto/sem logo) + Aurora/Frost/Minimal
 konsole/                   # color scheme + perfil
 plymouth/bit-cubo/         # splash de boot
 sddm/BitCubo/              # login (fallback p/ distros com SDDM)

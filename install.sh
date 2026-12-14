@@ -48,10 +48,10 @@ WP="$UD/wallpapers/BitCubo"; KV="$HOME/.config/Kvantum"; CUR="$HOME/.icons"
 mkdir -p "$CS" "$KON" "$PLASMA" "$AUR" "$ICONS" "$LNF" "$WP" "$KV" "$CUR"
 
 if [ "$MODE" = dark ]; then
-  SCHEME="BitCuboDark"; WPFILE="bit-cubo-dark-aurora.png"; ICON_THEME="Papirus-Dark"
+  SCHEME="BitCuboDark"; WPFILE="bit-cubo-dark-wave-center.png"; ICON_THEME="Papirus-Dark"
   LNF_ID="com.bitcubo.desktop"; KV_THEME="BitCubo"; PLASMA_THEME="BitCubo"; ACCENT="30,205,188"
 else
-  SCHEME="BitCuboLight"; WPFILE="bit-cubo-light-frost.png"; ICON_THEME="Papirus-Light"
+  SCHEME="BitCuboLight"; WPFILE="bit-cubo-light-wave-center.png"; ICON_THEME="Papirus-Light"
   LNF_ID="com.bitcubo.light.desktop"; KV_THEME="BitCuboLight"; PLASMA_THEME="BitCuboLight"; ACCENT="35,189,188"
 fi
 
@@ -149,8 +149,8 @@ if [ "$USE_SUDO" = 1 ]; then
   $SUDO cp -f wallpapers/*.png /usr/local/share/bit-cubo/wallpapers/
   if [ -d /usr/lib/plasmalogin ] || command -v plasmalogin >/dev/null 2>&1; then
     $SUDO kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --key WallpaperPlugin org.kde.image
-    $SUDO kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file:///usr/local/share/bit-cubo/wallpapers/bit-cubo-dark-aurora.png"
-    $SUDO kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key PreviewImage "file:///usr/local/share/bit-cubo/wallpapers/bit-cubo-dark-aurora.png"
+    $SUDO kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file:///usr/local/share/bit-cubo/wallpapers/bit-cubo-dark-wave-center.png"
+    $SUDO kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key PreviewImage "file:///usr/local/share/bit-cubo/wallpapers/bit-cubo-dark-wave-center.png"
     $SUDO rm -f /etc/plasmalogin.conf.d/bitcubo.conf
     log "Login: plasmalogin → wallpaper Bit Cubo."
   elif command -v sddm >/dev/null 2>&1 || [ -d /usr/lib/sddm ]; then
@@ -211,6 +211,20 @@ fi
 if [ "$BLUR" = 1 ]; then
   log "Ativando blur do Bit Cubo (painel, menus e Konsole)…"
   kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+  kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 4
+  kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength 0
+  # KConfig diferencia maiúsculas: as chaves são BlurStrength/NoiseStrength.
+  # O reconfigure geral do KWin não recarrega plugins; usamos a interface de efeitos.
+  if command -v gdbus >/dev/null 2>&1; then
+    # unload/load garante que o KWin leia as chaves novas (ele não recarrega
+    # efeitos com o reconfigure geral, e as chaves são case-sensitive).
+    gdbus call --session --dest org.kde.KWin --object-path /Effects \
+      --method org.kde.kwin.Effects.unloadEffect blur >/dev/null 2>&1 || true
+    gdbus call --session --dest org.kde.KWin --object-path /Effects \
+      --method org.kde.kwin.Effects.loadEffect blur >/dev/null 2>&1 || true
+    gdbus call --session --dest org.kde.KWin --object-path /Effects \
+      --method org.kde.kwin.Effects.reconfigureEffect blur >/dev/null 2>&1 || true
+  fi
   if [ "$MODE" = light ]; then
     # Breeze não lê o reduce_menu_opacity do Kvantum; 88% casa com os 12% do dark.
     kwriteconfig6 --file breezerc --group Style --key MenuOpacity 88
