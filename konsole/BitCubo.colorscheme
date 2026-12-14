@@ -59,6 +59,7 @@ Color=215,227,236
 Color=245,248,250
 
 [General]
+Blur=true
 Description=Bit Cubo Dark
 Name=Bit Cubo Dark
-Opacity=1
+Opacity=0.85

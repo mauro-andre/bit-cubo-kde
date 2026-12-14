@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Gera os assets Bit Cubo recolorindo bases open-source (dev-time).
 Bases: Catppuccin-Mocha-Teal (Kvantum), Dracula (Plasma/Aurorae), Bibata-Ice (cursors).
+Também gera as variantes glass/opacas do plasma style usadas pelo Blur Kit.
 Paleta Bit Cubo: teal #1ecdbc / #23BDBC, azul #2B5884, verde #21db97,
 navy #060c11 / #0d1620 / #14212e, texto #d7e3ec, muted #8fa6b8."""
 import os, re, shutil, struct, sys, collections, gzip, json
+import xml.etree.ElementTree as ET
 
 HOME = os.path.expanduser("~")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -40,6 +42,20 @@ DRACULA = {
     "#ffa6bc": "#23bdbc", "#ff92ac": "#23bdbc",
     "#00c694": "#1ecdbc", "#00e27d": "#21db97", "#bdfff7": "#5ce0d0", "#e3f3f4": "#d7e3ec",
 }
+# Máscara do Aurorae: define a região de blur da moldura/título da janela.
+# Sem esses elementos "mask-*", o KWin desliga o blur da decoração.
+AURORAE_MASK = """
+  <rect id="mask-center" style="opacity:1;fill:#000000;fill-opacity:1;stroke:none" width="50" height="50" x="17" y="17" />
+  <path id="mask-top" style="opacity:1;fill:#000000;fill-opacity:1;stroke:none" d="m 17,10 h 50 v 7 h -50 z" />
+  <path id="mask-bottom" style="opacity:1;fill:#000000;fill-opacity:1;stroke:none" d="m 17,67 h 50 v 7 h -50 z" />
+  <path id="mask-left" style="opacity:1;fill:#000000;fill-opacity:1;stroke:none" d="m 10,17 v 50 h 7 v -50 z" />
+  <path id="mask-right" style="opacity:1;fill:#000000;fill-opacity:1;stroke:none" d="m 67,17 v 50 h 7 v -50 z" />
+  <path id="mask-topleft" style="opacity:1;fill:#000000;fill-opacity:1;stroke:none" d="m 17,10 v 7 h -7 v -2 c 0,-2.77 2.23,-5 5,-5 z" />
+  <path id="mask-topright" style="opacity:1;fill:#000000;fill-opacity:1;stroke:none" d="m 67,10 v 7 h 7 v -2 c 0,-2.77 -2.23,-5 -5,-5 z" />
+  <path id="mask-bottomleft" style="opacity:1;fill:#000000;fill-opacity:1;stroke:none" d="m 17,74 v -7 h -7 v 2 c 0,2.77 2.23,5 5,5 z" />
+  <path id="mask-bottomright" style="opacity:1;fill:#000000;fill-opacity:1;stroke:none" d="m 67,74 v -7 h 7 v 2 c 0,2.77 -2.23,5 -5,5 z" />
+"""
+
 # RGB triples (Dracula .colors / aurorae .rc)
 DRACULA_RGB = {
     (40,42,54):(13,22,32),(68,71,90):(43,88,132),(98,114,164):(143,166,184),
@@ -101,7 +117,7 @@ def build_kvantum():
             os.rename(f"{dst}/{fn}", f"{dst}/BitCubo{fn[len('catppuccin-mocha-teal'):]}")
     recolor_tree(dst,hexmap=CATPPUCCIN)
     kv = f"{dst}/BitCubo.kvconfig"
-    t = open(kv).read().replace("Catppuccin-Mocha-Teal","Bit Cubo Dark").replace("elkrien based on Arc Dark style","Bit Cubo (base Catppuccin-Mocha-Teal, recolorido)")
+    t = open(kv).read().replace("Catppuccin-Mocha-Teal","Bit Cubo Dark").replace("elkrien based on Arc Dark style","Bit Cubo (base Catppuccin-Mocha-Teal, recolorido)").replace("reduce_menu_opacity=0","reduce_menu_opacity=12")
     open(kv,"w").write(t)
     print("kvantum OK")
 
@@ -162,7 +178,61 @@ IntensityEffect=0
         t = re.sub(r"Name=.*","Name=Bit Cubo",t,count=1)
         t = re.sub(r"X-KDE-PluginInfo-Name=.*","X-KDE-PluginInfo-Name=BitCubo",t,count=1)
         open(md,"w").write(t)
+    build_blur_variants(dst)
     print("plasma OK")
+
+def build_blur_variants(dst):
+    """Cria variantes glass/opacas do plasma style para o Blur Kit.
+
+    O painel usa widgets/panel-background (translúcido) e
+    solid/widgets/panel-background (opaco). Popups e diálogos usam as
+    variantes translucent/ e opaque/. Tudo com o navy Bit Cubo explícito
+    (#0d1620), em vez do cinza-roxo do Dracula ou de currentColor.
+    """
+    variants = {
+        "widgets/background.svgz": ("0.9", 0.86, 0.80),
+        "widgets/panel-background.svgz": ("0.75", 0.55, 0.51),
+        "dialogs/background.svgz": ("0.75", 0.80, 0.76),
+        "widgets/tooltip.svgz": ("0.9", 0.88, 0.84),
+    }
+    def read_svgz(path):
+        return gzip.decompress(open(path,"rb").read()).decode("utf-8")
+    def write_svgz(path, text):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        ET.fromstring(text)
+        open(path,"wb").write(gzip.compress(text.encode("utf-8"),mtime=0))
+
+    for rel,(old,base_alpha,trans_alpha) in variants.items():
+        src = f"{dst}/{rel}"
+        if not os.path.exists(src): continue
+        text = read_svgz(src)
+        text = text.replace("#232530","#0d1620").replace("#31363b","#14212e")
+        text = text.replace(f"opacity:{old};fill:#0d1620",
+                            f"opacity:{base_alpha};fill:#0d1620")
+        write_svgz(src, text)
+
+        trans = text.replace(f"opacity:{base_alpha};fill:#0d1620",
+                             f"opacity:{trans_alpha};fill:#0d1620")
+        write_svgz(f"{dst}/translucent/{rel}", trans)
+
+        solid = text.replace(f"opacity:{base_alpha};fill:#0d1620",
+                             "opacity:1;fill:#0d1620")
+        write_svgz(f"{dst}/solid/{rel}", solid)
+        write_svgz(f"{dst}/opaque/{rel}", solid)
+
+    open(f"{dst}/plasmarc","w").write("[AdaptiveTransparency]\nenabled=true\n")
+
+def build_aurorae_blur(dst):
+    """Torna a moldura Aurorae translúcida e adiciona a máscara de blur."""
+    svg = f"{dst}/decoration.svg"
+    if not os.path.exists(svg): return
+    text = open(svg,encoding="utf-8").read()
+    text = text.replace("opacity:1;fill:#060c11","opacity:0.78;fill:#060c11")
+    if 'id="mask-center"' not in text:
+        text = text.replace("</svg>", AURORAE_MASK + "</svg>")
+    ET.fromstring(text)
+    open(svg,"w",encoding="utf-8").write(text)
+    print("aurorae blur OK")
 
 def build_aurorae():
     src = f"{HOME}/.local/share/aurorae/themes/Dracula"
@@ -180,6 +250,7 @@ def build_aurorae():
     t = re.sub(r"^Name=.*","Name=Bit Cubo",t,count=1,flags=re.M)
     t = re.sub(r"X-KDE-PluginInfo-Name=.*","X-KDE-PluginInfo-Name=BitCubo",t,count=1)
     open(md,"w").write(t)
+    build_aurorae_blur(dst)
     print("aurorae OK")
 
 def build_cursors():
@@ -257,7 +328,7 @@ def build_kvantum_light():
             os.rename(f"{dst}/{fn}", f"{dst}/BitCuboLight{fn[len('catppuccin-latte-teal'):]}")
     recolor_tree(dst,hexmap=LATTE)
     kv=f"{dst}/BitCuboLight.kvconfig"
-    t=open(kv).read().replace("Catppuccin-Latte-Teal","Bit Cubo Light").replace("elkrien based on Arc Dark style","Bit Cubo Light (base Catppuccin-Latte-Teal, recolorido)")
+    t=open(kv).read().replace("Catppuccin-Latte-Teal","Bit Cubo Light").replace("elkrien based on Arc Dark style","Bit Cubo Light (base Catppuccin-Latte-Teal, recolorido)").replace("reduce_menu_opacity=0","reduce_menu_opacity=12")
     open(kv,"w").write(t)
     print("kvantum light OK")
 

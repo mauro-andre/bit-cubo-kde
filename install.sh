@@ -11,6 +11,7 @@
 #        ./install.sh --light    (aplica light)
 #        ./install.sh --no-sudo  (só usuário; pula login/Plymouth/pacotes)
 #        ./install.sh --no-pwa-fix (pula regras de PWAs de navegadores Flatpak)
+#        ./install.sh --no-blur  (não força Blur do KWin nem painel translúcido)
 #
 #  Depois de instalar, os dois temas aparecem em Configurações → Tema global,
 #  e você alterna por lá (ou rodando o script com --dark/--light).
@@ -19,13 +20,14 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 REPO="$PWD"
 
-MODE="dark"; USE_SUDO=1; PWA_FIX=1
+MODE="dark"; USE_SUDO=1; PWA_FIX=1; BLUR=1
 for a in "$@"; do
   case "$a" in
     --light) MODE="light" ;;
     --dark)  MODE="dark" ;;
     --no-sudo) USE_SUDO=0 ;;
     --no-pwa-fix) PWA_FIX=0 ;;
+    --no-blur) BLUR=0 ;;
     -h|--help) grep '^#' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Opção desconhecida: $a"; exit 1 ;;
   esac
@@ -46,10 +48,10 @@ WP="$UD/wallpapers/BitCubo"; KV="$HOME/.config/Kvantum"; CUR="$HOME/.icons"
 mkdir -p "$CS" "$KON" "$PLASMA" "$AUR" "$ICONS" "$LNF" "$WP" "$KV" "$CUR"
 
 if [ "$MODE" = dark ]; then
-  SCHEME="BitCuboDark"; WPFILE="bit-cubo-dark.png"; ICON_THEME="Papirus-Dark"
+  SCHEME="BitCuboDark"; WPFILE="bit-cubo-dark-aurora.png"; ICON_THEME="Papirus-Dark"
   LNF_ID="com.bitcubo.desktop"; KV_THEME="BitCubo"; PLASMA_THEME="BitCubo"; ACCENT="30,205,188"
 else
-  SCHEME="BitCuboLight"; WPFILE="bit-cubo-light.png"; ICON_THEME="Papirus-Light"
+  SCHEME="BitCuboLight"; WPFILE="bit-cubo-light-frost.png"; ICON_THEME="Papirus-Light"
   LNF_ID="com.bitcubo.light.desktop"; KV_THEME="BitCuboLight"; PLASMA_THEME="BitCuboLight"; ACCENT="35,189,188"
 fi
 
@@ -147,8 +149,8 @@ if [ "$USE_SUDO" = 1 ]; then
   $SUDO cp -f wallpapers/*.png /usr/local/share/bit-cubo/wallpapers/
   if [ -d /usr/lib/plasmalogin ] || command -v plasmalogin >/dev/null 2>&1; then
     $SUDO kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --key WallpaperPlugin org.kde.image
-    $SUDO kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file:///usr/local/share/bit-cubo/wallpapers/bit-cubo-dark.png"
-    $SUDO kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key PreviewImage "file:///usr/local/share/bit-cubo/wallpapers/bit-cubo-dark.png"
+    $SUDO kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file:///usr/local/share/bit-cubo/wallpapers/bit-cubo-dark-aurora.png"
+    $SUDO kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key PreviewImage "file:///usr/local/share/bit-cubo/wallpapers/bit-cubo-dark-aurora.png"
     $SUDO rm -f /etc/plasmalogin.conf.d/bitcubo.conf
     log "Login: plasmalogin → wallpaper Bit Cubo."
   elif command -v sddm >/dev/null 2>&1 || [ -d /usr/lib/sddm ]; then
@@ -201,6 +203,28 @@ if [ "$PWA_FIX" = 1 ]; then
   fi
 else
   log "Regras de PWAs Flatpak puladas (--no-pwa-fix)."
+fi
+
+# --- 5d. blur (painel, popups do Plasma, menus Kvantum e Konsole) ------------
+# Os assets glass e os configs de Kvantum/Konsole já vêm nos temas. Aqui só
+# garantimos o efeito do KWin e deixamos os painéis existentes translúcidos.
+if [ "$BLUR" = 1 ]; then
+  log "Ativando blur do Bit Cubo (painel, menus e Konsole)…"
+  kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+  if [ "$MODE" = light ]; then
+    # Breeze não lê o reduce_menu_opacity do Kvantum; 88% casa com os 12% do dark.
+    kwriteconfig6 --file breezerc --group Style --key MenuOpacity 88
+  fi
+  if [ -f "$HOME/.config/plasmashellrc" ]; then
+    grep -oE '^\[PlasmaViews\]\[Panel [0-9]+\]$' "$HOME/.config/plasmashellrc" 2>/dev/null \
+      | sed -E 's/^\[PlasmaViews\]\[Panel ([0-9]+)\]$/\1/' \
+      | while read -r n; do
+          kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $n" --key panelOpacity 2 || true
+        done || true
+  fi
+  log "Blur ativo; painel translúcido aplica no próximo login/restart do plasmashell."
+else
+  log "Blur não forçado (--no-blur); assets glass permanecem instalados."
 fi
 
 # --- 6. refresh --------------------------------------------------------------
