@@ -119,13 +119,23 @@ necessário reiniciar o `plasmashell` ou sair/entrar.
 
 O padrão é o **Bit Cubo Wave com o cubo central levemente transparente**
 (`bit-cubo-dark-wave-center.png` / `bit-cubo-light-wave-center.png`): faixas
-grandes com bordas nítidas, gradientes internos e o logo em ~61% de opacidade.
+grandes com gradientes internos, **sombra de camadas marcada** (cada faixa
+parece recortada por cima da de baixo) e o logo em ~61% de opacidade. Os Wave
+oficiais usam a paleta **A (Ameixa + Menta)**: no dark a faixa quente virou
+ameixa/roxo; no light o coral virou lavanda e o amarelo virou menta.
 Também ficam instalados, para escolher em **Configurações → Papel de parede**:
 
 - `bit-cubo-dark-wave-corner.png` / `bit-cubo-light-wave-corner.png` — logo no canto;
 - `bit-cubo-dark-wave.png` / `bit-cubo-light-wave.png` — Wave sem logo;
 - `bit-cubo-dark-aurora.png` / `bit-cubo-light-frost.png` — Aurora/Frost;
 - `bit-cubo-dark.png` / `bit-cubo-light.png` — Minimal.
+
+Os PNGs de origem (sem sombra e com as cores antigas) ficam em
+`wallpapers/src/`. O `scripts/wallpaper_shadow.py` (dev-only) gera os oficiais
+com `--apply` (paleta A + sombra `strong`, e sincroniza o
+`sddm/BitCubo/background.png`) e mantém as alternativas de cor **B (100% Marca)**
+e **C (Aurora fria)** como previews em `wallpapers/preview/` (`--alternatives`,
+que também atualiza as grades comparativas).
 
 ## Nota sobre o Light e o Kvantum
 O KDE não permite trocar o **tema do Kvantum** pelo Tema global (o `plasma-apply-lookandfeel`
@@ -143,7 +153,9 @@ plasma/BitCubo{,Light}/    # plasma style (inclui variantes glass/opacas no dark
 aurorae/BitCubo/           # window decoration dark (mask de blur na moldura)
 cursors/BitCubo/           # cursores (base Breeze + toques teal)
 look-and-feel/             # temas globais + splash (com.bitcubo.desktop / .light.desktop)
-wallpapers/                # 4K Wave (logo central/canto/sem logo) + Aurora/Frost/Minimal
+wallpapers/                # 4K Wave oficial (A + sombra marcada; center/corner/sem logo) + Aurora/Frost/Minimal
+wallpapers/src/            # DEV: PNGs de origem (Wave sem sombra, cores antigas) usados pelo gerador
+wallpapers/preview/        # DEV: previews das alternativas B/C + grades comparativas
 konsole/                   # color scheme + perfil
 plymouth/bit-cubo/         # splash de boot
 sddm/BitCubo/              # login (fallback p/ distros com SDDM)
@@ -151,6 +163,7 @@ assets/                    # logos fonte (PNG)
 scripts/papirus-folders    # recolor de pastas (MIT)
 scripts/pwa-flatpak-fix.sh # regras de PWAs Flatpak (chamado pelo install)
 scripts/recolor.py         # DEV-ONLY: regenera assets e variantes glass (não usado no install)
+scripts/wallpaper_shadow.py # DEV-ONLY: gera Wave oficiais (paleta A + sombra strong) e previews B/C
 ```
 
 ## Créditos e licenças

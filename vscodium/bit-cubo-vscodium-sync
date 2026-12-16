@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# ============================================================================
+#  Bit Cubo — mantém o tema do VSCodium em sincronia com o tema do sistema
+#  (claro/escuro) via portal XDG (org.freedesktop.appearance color-scheme).
+#
+#  Por que existe: no Linux, o VSCodium/Electron lê o esquema do sistema só na
+#  inicialização; no Electron 39 a troca em tempo real no KDE Wayland fica
+#  presa no valor antigo (light->dark funciona, dark->light não). Este watcher
+#  escuta o portal e atualiza "workbench.colorTheme" no settings.json, que o
+#  VSCodium aplica ao vivo — sem depender do nativeTheme do Electron.
+#
+#  Uso:
+#    bit-cubo-vscodium-sync          # watcher (roda como serviço systemd --user)
+#    bit-cubo-vscodium-sync --once   # aplica o esquema atual e sai
+#
+#  Requer: gdbus (glib2), python3, systemd --user.
+# ============================================================================
+set -uo pipefail
+
+DARK_THEME="Bit Cubo Dark"
+LIGHT_THEME="Bit Cubo Light"
+
+find_user_dir() {
+  if [ -n "${BITCUBO_VSCODIUM_USER_DIR:-}" ]; then
+    printf '%s\n' "$BITCUBO_VSCODIUM_USER_DIR"
+    return 0
+  fi
+  local base="${XDG_CONFIG_HOME:-$HOME/.config}" d
+  for d in VSCodium "Code - OSS" Code; do
+    if [ -f "$base/$d/User/settings.json" ]; then
+      printf '%s\n' "$base/$d/User"
+      return 0
+    fi
+  done
+  return 1
+}
+
+read_scheme() {
+  local out val
+  out=$(gdbus call --session --dest org.freedesktop.portal.Desktop \
+    --object-path /org/freedesktop/portal/desktop \
+    --method org.freedesktop.portal.Settings.Read \
+    org.freedesktop.appearance color-scheme 2>/dev/null) || return 1
+  val=$(printf '%s\n' "$out" | sed -n 's/.*uint32 \([0-9][0-9]*\).*/\1/p')
+  case "$val" in
+    1) printf 'dark\n' ;;
+    2) printf 'light\n' ;;
+    *) printf 'unknown\n' ;;
+  esac
+}
+
+apply_theme() {
+  local mode="${1:-}" theme dir settings
+  case "$mode" in
+    dark) theme="$DARK_THEME" ;;
+    light) theme="$LIGHT_THEME" ;;
+    *) return 0 ;;
+  esac
+  dir=$(find_user_dir) || { printf 'bit-cubo: settings.json do VSCodium não encontrado\n' >&2; return 0; }
+  settings="$dir/settings.json"
+  [ -f "$settings" ] || return 0
+  python3 - "$settings" "$theme" <<'PY'
+import os, re, sys, tempfile
+
+path, theme = sys.argv[1], sys.argv[2]
+with open(path, encoding="utf-8") as f:
+    src = f.read()
+
+value = '"' + theme.replace("\\", "\\\\").replace('"', '\\"') + '"'
+pat = re.compile(r'("workbench\.colorTheme"\s*:\s*)"(?:[^"\\]|\\.)*"')
+m = pat.search(src)
+if m:
+    new = src[:m.start()] + m.group(1) + value + src[m.end():]
+else:
+    # Sem a chave: insere logo após a primeira '{' (JSONC aceita vírgula final)
+    brace = src.find('{')
+    if brace < 0:
+        sys.exit(0)
+    new = src[:brace + 1] + f'\n    "workbench.colorTheme": {value},' + src[brace + 1:]
+
+if new == src:
+    sys.exit(0)
+
+fd, tmp = tempfile.mkstemp(prefix='.settings.', suffix='.tmp', dir=os.path.dirname(path))
+try:
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
+        f.write(new)
+    os.chmod(tmp, os.stat(path).st_mode & 0o777)
+    os.replace(tmp, path)
+except Exception:
+    try:
+        os.unlink(tmp)
+    except OSError:
+        pass
+    raise
+PY
+}
+
+sync_once() {
+  apply_theme "$(read_scheme || true)"
+}
+
+case "${1:-}" in
+  --once) sync_once; exit 0 ;;
+esac
+
+# Aplica o estado atual ao iniciar (cobre trocas feitas com o VSCodium fechado)
+sync_once
+
+# Escuta mudanças do portal. Se o portal reiniciar o gdbus monitor termina, e o
+# systemd (Restart=always) reconecta e reaplica o estado atual.
+exec 2>/dev/null
+if command -v stdbuf >/dev/null 2>&1; then
+  stdbuf -oL -eL gdbus monitor --session --dest org.freedesktop.portal.Desktop \
+    --object-path /org/freedesktop/portal/desktop
+else
+  gdbus monitor --session --dest org.freedesktop.portal.Desktop \
+    --object-path /org/freedesktop/portal/desktop
+fi | while IFS= read -r line; do
+  case "$line" in
+    *SettingChanged*color-scheme*) sync_once ;;
+  esac
+done
